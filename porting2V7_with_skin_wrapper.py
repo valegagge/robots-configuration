@@ -1038,12 +1038,47 @@ def should_process_mechanical(path: Path):
     )
 
 
+def ensure_mechanical_kbemf(text: str):
+    """Add Kbemf to FOC groups, preserving configured values and comments."""
+    comments = []
+
+    def protect_comment(match):
+        comments.append(match.group(0))
+        return f"__KBEMF_COMMENT_{len(comments) - 1}__"
+
+    text = re.sub(r"<!--.*?-->", protect_comment, text, flags=re.DOTALL)
+    updated = 0
+
+    def replacement(match):
+        nonlocal updated
+        group = match.group(0)
+        group, renamed = rename_param(group, "kbemf", "Kbemf")
+        if has_param(group, "Kbemf"):
+            updated += renamed
+            return group
+        # MotorPoles has one entry per motor, as required for Kbemf.
+        motors = get_param_value(group, "MotorPoles")
+        if not motors:
+            raise ValueError("Cannot add Kbemf: FOC group has no MotorPoles entries")
+        updated += 1
+        return add_group_param(group, "Kbemf", " ".join("0" for _ in motors.split()))
+
+    text = re.sub(
+        r'<group\b[^>]*\bname\s*=\s*["\'](?:2FOC|ADVFOC)["\'][^>]*>.*?</group>',
+        replacement, text, flags=re.DOTALL,
+    )
+    for index, comment in enumerate(comments):
+        text = text.replace(f"__KBEMF_COMMENT_{index}__", comment)
+    return text, updated
+
+
 def update_mechanical_file(path: Path):
     """
     Apply version-7 migrations that belong to mechanical files only:
       - MotioncontrolVersion -> 7
       - HasTempSensor -> TemperatureSensorType
       - standalone 0 values in TemperatureSensorType -> none
+      - add Kbemf (capital K) to FOC groups, or rename legacy kbemf
     """
     original = path.read_text(encoding="utf-8")
     text = original
@@ -1060,6 +1095,7 @@ def update_mechanical_file(path: Path):
     )
 
     text, stats["HasTempSensor"] = convert_temperature_sensor(text)
+    text, stats["KbemfUpdated"] = ensure_mechanical_kbemf(text)
 
     if text == original:
         return False, stats
@@ -1105,6 +1141,7 @@ def main():
         "outputControlUnitsUpdated": 0,
         "analogServerConverted": 0,
         "skinWrapperConverted": 0,
+        "KbemfUpdated": 0,
         "HasTempSensor": 0,
     }
 
@@ -1122,6 +1159,7 @@ def main():
 
             totals["MotioncontrolVersion"] += mechanical_stats["MotioncontrolVersion"]
             totals["HasTempSensor"] += mechanical_stats["HasTempSensor"]
+            totals["KbemfUpdated"] += mechanical_stats["KbemfUpdated"]
 
             if changed:
                 modified_paths.add(xml_file)
@@ -1210,6 +1248,7 @@ def main():
     print(f"Mandatory controls added:       {totals['mandatoryControlsAdded']}")
     print(f"controlLaw added:               {totals['controlLawAdded']}")
     print(f"Obsolete torque fields removed: {totals['torqueFieldsRemoved']}")
+    print(f"Kbemf added/renamed:             {totals['KbemfUpdated']}")
     print(
         f"analogServer converted:         "
         f"{totals['analogServerConverted']}"

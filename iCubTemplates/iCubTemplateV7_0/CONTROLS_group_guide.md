@@ -7,17 +7,19 @@ If you want more details please see [this comment](https://github.com/mesh-iit/s
 
 ## Index
 
-- [Overview](#overview)
-- [Control modes: what each parameter means](#control-modes-what-each-parameter-means)
-- [The trajectory-generator modes: position, velocity, mixed](#the-trajectory-generator-modes-position-velocity-mixed)
-  - [Available trajectory generator](#available-trajectory-generator)
-  - [The `outputType` parameter: what does the PID drive?](#the-outputtype-parameter-what-does-the-pid-drive)
-- [A note on `velocityControl`](#a-note-on-velocitycontrol)
-- [`velocityDirect` and `positionDirect`: no trajectory generator](#velocitydirect-and-positiondirect-no-trajectory-generator)
-- [Where the PID runs: EMS vs. 2FOC](#where-the-pid-runs-ems-vs-2foc)
-- [Nested current loop inside velocity direct](#nested-current-loop-inside-velocity-direct)
-- [Worked example: `cer_base-ems1-mc.xml`](#worked-example-cer_base-ems1-mcxml)
-- [Quick reference: `controlLaw` values](#quick-reference-controllaw-values)
+- [Configuration Guide: the `CONTROLS` Group](#configuration-guide-the-controls-group)
+  - [Index](#index)
+  - [Overview](#overview)
+  - [Control modes: what each parameter means](#control-modes-what-each-parameter-means)
+  - [The trajectory-generator modes: position, velocity, mixed](#the-trajectory-generator-modes-position-velocity-mixed)
+    - [Available trajectory generator](#available-trajectory-generator)
+    - [The `outputType` parameter: what does the PID drive?](#the-outputtype-parameter-what-does-the-pid-drive)
+  - [A note on `velocityControl`](#a-note-on-velocitycontrol)
+  - [`velocityDirect` and `positionDirect`: no trajectory generator](#velocitydirect-and-positiondirect-no-trajectory-generator)
+  - [Where the PID runs: EMS vs. 2FOC](#where-the-pid-runs-ems-vs-2foc)
+  - [Nested current loop inside velocity direct](#nested-current-loop-inside-velocity-direct)
+  - [Worked example: `cer_base-ems1-mc.xml`](#worked-example-cer_base-ems1-mcxml)
+  - [Quick reference: `controlLaw` values](#quick-reference-controllaw-values)
 
 ---
 
@@ -87,6 +89,7 @@ represents**, and therefore which inner loop it feeds.
 | `pwm` | A PWM duty-cycle command | Sent **directly** to the motor driver — no inner loop |
 | `velocity` | A motor velocity setpoint | Fed into the **velocityDirect** PID (runs on the 2FOC) |
 | `current` | A motor current setpoint | Fed into the **currentControl** loop (runs on the 2FOC) |
+| `vel_cur` | A motor current setpoint | Fed into the **velocityDirect** and then into **currentControl** loop (runs on the 2FOC) |
 
 The cascade structure can be visualised as follows:
 
